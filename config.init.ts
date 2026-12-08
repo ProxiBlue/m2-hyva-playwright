@@ -22,6 +22,10 @@ export const initConfig = (appName: string) => {
     process.env.mailcatcher = jsonData.mailcatcher;
     process.env.faker_locale = jsonData.faker_locale;
     process.env.currency_symbol = jsonData.currency_symbol;
+    // Optional reCAPTCHA test token, used by the common context fixture (src/utils/functions/recaptcha.ts).
+    if (jsonData.recaptcha_test_token) {
+        process.env.recaptcha_test_token = jsonData.recaptcha_test_token;
+    }
     let privateData = require(privateConfigFile);
     process.env.admin_username = privateData.admin_username;
     process.env.admin_password = privateData.admin_password;

@@ -1,6 +1,7 @@
 import { test as baseTest, BrowserContext, TestInfo } from "@playwright/test";
 import { createCustomerData } from "@common/fixtures/customer";
 import { CustomerData } from '@common/interfaces/CustomerData';
+import { recaptchaTestToken, stubRecaptcha } from "@utils/functions/recaptcha";
 import { expect as customExpect } from "../../../../playwright.config";
 import path from "path";
 import fs from "fs";
@@ -94,6 +95,11 @@ const testPages = baseTest.extend<pages>({
 
         // Create a new browser context with the options
         const context = await browser.newContext(contextOptions);
+        // Pass the store's reCAPTCHA with the env test token, when the app configures one.
+        const recaptchaToken = recaptchaTestToken();
+        if (recaptchaToken) {
+            await stubRecaptcha(context, recaptchaToken);
+        }
         await use(context);
         await context.close();
     },

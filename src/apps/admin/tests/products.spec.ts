@@ -39,26 +39,31 @@ describe("Admin - Products", () => {
         };
 
         const gridRows = adminProductsPage.page.locator(locators.adminProductGridRows);
-        const firstRow = await adminProductsPage.page.locator(locators.adminProductGridRows + ' >> tbody >> tr').first();
-        await firstRow.click();
+        const firstRow = await adminProductsPage.page.locator(locators.adminProductGridRows + ' >> tbody >> tr.data-row').first();
+        // Open the edit page via the row's Edit link: a row click can be bound to inline edit
+        // (fieldAction -> startEdit) instead of navigation.
+        await firstRow.locator('a[href*="/catalog/product/edit/"]').first().click();
         await adminProductsPage.page.waitForLoadState("networkidle")
         await adminProductsPage.page.waitForLoadState("domcontentloaded")
         const priceField = adminProductsPage.page.locator(locators.productPriceField).first();
         const originalPrice = await priceField.inputValue();
         expect(originalPrice).not.toBeNull();
-        await priceField.fill("99.99");
         const saveButton = adminProductsPage.page.locator('[data-ui-id="save-button"]');
-        await saveButton.click();
-        await dismissModal();
-        await adminProductsPage.page.waitForLoadState("networkidle")
-        await adminProductsPage.page.waitForLoadState("domcontentloaded")
+        // Save submits the form and reloads the edit page. Wait for that reload, or the
+        // next read sees the typed value (or the previous save's page) instead of the saved one.
+        const saveProduct = async () => {
+            const reloaded = adminProductsPage.page.waitForEvent('load');
+            await saveButton.click();
+            await dismissModal();
+            await reloaded;
+            await priceField.waitFor();
+        };
+        await priceField.fill("99.99");
+        await saveProduct();
         const newPrice = await priceField.inputValue();
         expect(newPrice).toBe("99.99");
         await priceField.fill(originalPrice);
-        await saveButton.click();
-        await dismissModal();
-        await adminProductsPage.page.waitForLoadState("networkidle")
-        await adminProductsPage.page.waitForLoadState("domcontentloaded");
+        await saveProduct();
         const restoredPrice = await priceField.inputValue();
         expect(restoredPrice).toBe(originalPrice);
 
